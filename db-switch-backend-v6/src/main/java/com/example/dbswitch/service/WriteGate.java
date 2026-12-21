@@ -8,11 +8,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
-/**
- * Every write (order, product create/update) runs inside write().
- * A switch takes the exclusive lock: new writes are rejected immediately and
- * the switch waits until all running write transactions have finished.
- */
 @Component
 public class WriteGate {
 
@@ -32,7 +27,6 @@ public class WriteGate {
         }
     }
 
-    /** Blocks new writes and waits for running ones. Returns false if they did not finish in time. */
     public boolean beginSwitch(long timeoutSeconds) throws InterruptedException {
         if (!switching.compareAndSet(false, true)) {
             throw new Errors.SwitchInProgress("Another switch is already in progress");

@@ -16,12 +16,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Orchestrates one production switch (A to B, or B to A):
- * identify active, pause writes, fetch the changed rows, sync (upsert), validate, switch, resume.
- * With full = true every table is copied instead of only the changed rows (repair mode).
- * If anything fails before the switch, the old database stays live and the change log is kept.
- */
 @Service
 public class DatabaseSwitchService {
 
@@ -52,7 +46,6 @@ public class DatabaseSwitchService {
         long begin = System.currentTimeMillis();
         List<Step> steps = new ArrayList<>();
 
-        // 1. Identify the currently active database
         long t = System.currentTimeMillis();
         DbName source = router.getActive();
         DbName target = source.other();
@@ -67,7 +60,7 @@ public class DatabaseSwitchService {
         String message;
 
         try {
-            // 2. Stop new writes and let running transactions finish
+
             t = System.currentTimeMillis();
             if (!gate.beginSwitch(lockTimeoutSeconds)) {
                 steps.add(step("Pause writes", "FAILED",
@@ -78,18 +71,15 @@ public class DatabaseSwitchService {
             steps.add(step("Pause writes", "OK",
                     "New writes blocked and running transactions completed", t));
 
-            // 3. Fetch only the rows that changed (or everything in full mode)
             t = System.currentTimeMillis();
             Snapshot snapshot = syncService.fetch(source, full);
             steps.add(step((full ? "Read all data from " : "Read changed rows from ") + source.label(),
                     "OK", snapshot.describe(), t));
 
-            // 4 + 5. Synchronize: update existing rows, insert new rows, delete removed rows
             t = System.currentTimeMillis();
             summary = syncService.apply(target, snapshot);
             steps.add(step("Synchronize into " + target.label(), "OK", summary.describe(), t));
 
-            // 6. Validate
             t = System.currentTimeMillis();
             validation = validationService.validate(source, target, snapshot);
             if (!validation.valid()) {
@@ -99,13 +89,11 @@ public class DatabaseSwitchService {
             }
             steps.add(step("Validate synchronization", "OK", validation.describe(), t));
 
-            // 7. Switch application traffic
             t = System.currentTimeMillis();
             router.setActive(target);
             steps.add(step("Switch traffic to " + target.label(), "OK",
                     target.label() + " is now LIVE", t));
 
-            // The old live database has nothing left to send, so forget its changes
             t = System.currentTimeMillis();
             try {
                 router.store(source).clearChanges();
@@ -131,7 +119,7 @@ public class DatabaseSwitchService {
             message = "Switch failed. " + router.getActive().label() + " stays LIVE. Reason: " + e.getMessage();
         } finally {
             if (locked) {
-                // 8. Resume normal operations
+
                 long r = System.currentTimeMillis();
                 gate.endSwitch();
                 steps.add(step("Resume write operations", "OK",

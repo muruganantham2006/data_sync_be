@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Result objects returned by the sync / validation / switch services. */
 public final class SwitchModels {
 
     private SwitchModels() {

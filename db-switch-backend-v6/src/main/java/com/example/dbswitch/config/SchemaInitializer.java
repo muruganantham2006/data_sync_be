@@ -9,7 +9,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/** Creates the tables (MySQL) and collections (MongoDB) if they do not exist. No data is inserted. */
 @Component
 public class SchemaInitializer implements ApplicationRunner {
 

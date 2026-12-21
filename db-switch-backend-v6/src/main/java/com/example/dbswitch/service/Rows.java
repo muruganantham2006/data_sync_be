@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Objects;
 
-/** Field by field comparison of rows coming from different database engines. */
 final class Rows {
 
     private Rows() {

@@ -60,7 +60,6 @@ public class MySqlDataStore implements DataStore {
         this.tx = new TransactionTemplate(transactionManager);
     }
 
-    // ---- helpers ----
     private static String q(String name) {
         return "`" + name + "`";
     }
@@ -145,7 +144,6 @@ public class MySqlDataStore implements DataStore {
         };
     }
 
-    // ---- schema ----
     @Override
     public void init(List<EntityDef> defs) {
         for (EntityDef def : defs) {
@@ -197,7 +195,6 @@ public class MySqlDataStore implements DataStore {
         }
     }
 
-    /** Stops the app with a clear message when an older version left tables with a different structure. */
     private void verifyColumns(EntityDef def) {
         List<String> actual = jt.queryForList(
                 "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?",
@@ -215,7 +212,7 @@ public class MySqlDataStore implements DataStore {
         missing.removeAll(have);
         Set<String> unexpected = new LinkedHashSet<>(have);
         unexpected.removeAll(expected);
-        // a new OPTIONAL column (for example a product picture) is added automatically, existing data is kept
+
         if (unexpected.isEmpty() && !missing.isEmpty() && missing.stream().allMatch(n -> {
             Field f = def.field(n);
             return f != null && !f.required();
@@ -234,7 +231,6 @@ public class MySqlDataStore implements DataStore {
         }
     }
 
-    // ---- reads ----
     @Override
     public List<Map<String, Object>> findAll(EntityDef def) {
         return jt.query("SELECT " + allCols(def) + " FROM " + q(def.name()) + " ORDER BY `id`", mapper(def));
@@ -261,7 +257,6 @@ public class MySqlDataStore implements DataStore {
         return c == null ? 0 : c;
     }
 
-    // ---- writes ----
     @Override
     public long insert(EntityDef def, Map<String, Object> values) {
         String sql = "INSERT INTO " + q(def.name()) + " (" + fieldCols(def) + ") VALUES ("
@@ -328,7 +323,6 @@ public class MySqlDataStore implements DataStore {
         return changed;
     }
 
-    // ---- change log ----
     private void record(String entity, long id, boolean deleted) {
         jt.update("INSERT INTO sync_changes (entity, row_id, op, changed_at) VALUES (?, ?, ?, ?) "
                         + "ON DUPLICATE KEY UPDATE op = VALUES(op), changed_at = VALUES(changed_at)",
@@ -352,7 +346,6 @@ public class MySqlDataStore implements DataStore {
         jt.update("DELETE FROM sync_changes");
     }
 
-    // ---- synchronization ----
     @Override
     public void upsertAll(EntityDef def, List<Map<String, Object>> rows) {
         if (rows.isEmpty()) {
@@ -385,7 +378,6 @@ public class MySqlDataStore implements DataStore {
         jt.batchUpdate("DELETE FROM " + q(def.name()) + " WHERE `id` = ?", batch);
     }
 
-    // ---- state ----
     @Override
     public Optional<DbState> readState() {
         List<DbState> rows = jt.query("SELECT active_db, switch_seq FROM app_state WHERE id = 1",

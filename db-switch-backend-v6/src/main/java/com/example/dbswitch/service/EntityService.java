@@ -17,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Generic create / read / update / delete for all 13 tables, with validation and reference checks. */
 @Service
 public class EntityService {
 
@@ -76,7 +75,6 @@ public class EntityService {
         });
     }
 
-    // ---- operations ----
     private Map<String, Object> doCreate(DataStore store, EntityDef def, Map<String, Object> body) {
         LocalDateTime now = LocalDateTime.now().withNano(0);
         Map<String, Object> row = Coerce.row(def, body);
@@ -116,7 +114,6 @@ public class EntityService {
         store.delete(def, id);
     }
 
-    // ---- response enrichment (human-readable names & nested order details for API / UI) ----
     private Map<String, Object> enrichOne(DataStore store, EntityDef def, Map<String, Object> row) {
         List<Map<String, Object>> list = enrichList(store, def, List.of(row), true);
         return list.get(0);
@@ -337,7 +334,6 @@ public class EntityService {
         }
     }
 
-    // ---- rules ----
     private void autoFill(EntityDef def, Map<String, Object> row, LocalDateTime now, boolean creating) {
         if (creating && def.field("created_at") != null && row.get("created_at") == null) {
             row.put("created_at", now);

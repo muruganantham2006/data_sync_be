@@ -17,15 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Copies data from the live database into the inactive one (MySQL to MongoDB or MongoDB to MySQL).
- * Normal mode copies ONLY the rows that were added, edited or deleted since the last switch
- * (taken from the change log). Full mode copies every table and removes rows missing in the source.
- */
 @Service
 public class DataSyncService {
 
-    /** upserts = rows to add or update, deletes = ids to remove. Both are keyed by table name. */
     public record Snapshot(boolean full, Map<String, List<Map<String, Object>>> upserts,
                            Map<String, List<Long>> deletes) {
         public int savedRows() {
@@ -101,7 +95,7 @@ public class DataSyncService {
 
     private TableSummary syncTable(DataStore store, EntityDef def, List<Map<String, Object>> rows,
                                    List<Long> deleteIds, boolean full) {
-        // what the target has right now for the rows we care about
+
         Map<Long, Map<String, Object>> existing = new LinkedHashMap<>();
         if (full) {
             for (Map<String, Object> row : store.findAll(def)) {

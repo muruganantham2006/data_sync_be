@@ -15,10 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Places a full order in the live database: checks the customer and coupon, reduces stock, then writes
- * orders, order_items, payments and inventory_movements together.
- */
 @Service
 public class OrderService {
 
@@ -88,7 +84,6 @@ public class OrderService {
             discount = (Integer) coupon.get("discount_percent");
         }
 
-        // reduce stock and price every line
         List<Map<String, Object>> lines = new ArrayList<>();
         List<String> orderProductNames = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;

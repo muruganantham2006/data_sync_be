@@ -15,10 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Checks the result of a sync. After a normal (changes only) sync it verifies every copied row and
- * compares the row count of every table. After a full sync it compares every row of every table.
- */
 @Service
 public class SyncValidationService {
 

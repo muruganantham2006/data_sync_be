@@ -1,6 +1,5 @@
 package com.example.dbswitch.model;
 
-/** Production A runs on MySQL, Production B runs on MongoDB. */
 public enum DbName {
     A("MySQL"), B("MongoDB");
 

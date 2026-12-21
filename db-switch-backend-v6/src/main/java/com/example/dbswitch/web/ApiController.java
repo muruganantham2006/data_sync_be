@@ -45,7 +45,6 @@ public class ApiController {
         this.gate = gate;
     }
 
-    /** Describes all tables and fields (the frontend builds its forms from this). */
     @GetMapping("/meta")
     public List<EntityDef> meta() {
         return Entities.ALL;
@@ -81,7 +80,6 @@ public class ApiController {
         return result;
     }
 
-    // ---- generic CRUD: db parameter picks A or B for reading, writes always go to the live database ----
     @GetMapping("/data/{entity}")
     public List<Map<String, Object>> list(@PathVariable String entity, @RequestParam(required = false) String db) {
         DbName name = db == null || db.isBlank() ? router.getActive() : DbName.parse(db);
@@ -113,7 +111,6 @@ public class ApiController {
         return Map.of("deleted", id);
     }
 
-    // ---- business operation ----
     @GetMapping("/orders")
     public List<Map<String, Object>> listOrders(@RequestParam(required = false) String db) {
         DbName name = db == null || db.isBlank() ? router.getActive() : DbName.parse(db);
@@ -132,8 +129,6 @@ public class ApiController {
         return orderService.place(body);
     }
 
-    // ---- switching ----
-    /** Copies only the changed rows. ?full=true copies every table (repair mode). */
     @PostMapping("/switch")
     public SwitchResult switchDatabase(@RequestParam(defaultValue = "false") boolean full) {
         return switchService.switchToOther(full);

@@ -7,13 +7,11 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Turns loosely typed input (JSON numbers, strings) into the canonical Java types used everywhere. */
 public final class Coerce {
 
     private Coerce() {
     }
 
-    /** Canonical types: LONG=Long, INT=Integer, STRING=String, DECIMAL=BigDecimal(2), BOOL=Boolean, DATETIME=LocalDateTime. */
     public static Object value(Field f, Object raw) {
         if (raw == null || (raw instanceof String s && s.isBlank())) {
             return null;
@@ -50,7 +48,6 @@ public final class Coerce {
         }
     }
 
-    /** Only keys present in raw are included (so it can be used for partial updates). */
     public static Map<String, Object> row(EntityDef def, Map<String, Object> raw) {
         Map<String, Object> row = new LinkedHashMap<>();
         if (raw.get("id") != null) {

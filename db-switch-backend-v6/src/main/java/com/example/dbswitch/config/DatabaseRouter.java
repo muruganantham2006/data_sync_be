@@ -12,11 +12,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Production A = MySQL, Production B = MongoDB. Knows which one is LIVE.
- * The live choice is remembered inside both databases, so a restart never goes
- * back to a stale one.
- */
 @Component
 public class DatabaseRouter {
 
@@ -41,7 +36,6 @@ public class DatabaseRouter {
         return stores.get(active);
     }
 
-    /** Called once at startup after the tables/collections exist. */
     public synchronized void initializeActive(DbName preferred) {
         DbName chosen = preferred;
         long seq = 0;
@@ -59,7 +53,6 @@ public class DatabaseRouter {
         saveEverywhere(chosen, seq);
     }
 
-    /** Make the given database LIVE and remember it in both databases. */
     public synchronized void setActive(DbName target) {
         long next = switchSeq + 1;
         saveEverywhere(target, next);

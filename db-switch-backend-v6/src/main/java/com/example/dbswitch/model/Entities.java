@@ -4,7 +4,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** All 13 tables/collections of the e-commerce system. */
 public final class Entities {
 
     public static final List<EntityDef> ALL = List.of(

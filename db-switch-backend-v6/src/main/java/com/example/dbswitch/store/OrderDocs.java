@@ -12,18 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * MongoDB keeps one human-readable document per order in the `orders` collection with an ObjectId _id
- * (no numeric/Long ids anywhere in `orders`):
- * { _id: ObjectId(...), customerName, email, phone, city, productName,
- *   items: [{sku, productName, image_url, description, stock, active, updated_at, categoryName, brandName, supplierName, quantity, price, subtotal}],
- *   totalAmount, orderStatus, createdAt, paymentMethod, paymentAmount, paymentStatus, ... }.
- * Technical relational ids (order id, orderOid, customerId, couponId, itemId, productId, paymentId)
- * are kept separately in `order_refs` and `id_refs` so rows can be synced back to MySQL cleanly.
- */
 final class OrderDocs {
 
-    /** Entities that live inside the order document in MongoDB. */
     static final Set<String> VIRTUAL = Set.of("orders", "order_items", "payments");
 
     private static final String[] PAYMENT_KEYS = {"paymentId", "paymentMethod", "paymentAmount", "paymentStatus", "paidAt"};
@@ -31,7 +21,6 @@ final class OrderDocs {
     private OrderDocs() {
     }
 
-    // ---------- build / change a document ----------
     static Map<String, Object> newOrder(ObjectId oid, Map<String, Object> row,
                                         Map<String, Object> customer, String couponCode) {
         Map<String, Object> fields = new LinkedHashMap<>();
@@ -59,7 +48,6 @@ final class OrderDocs {
         return ref;
     }
 
-    /** Placeholder for an order whose own row has not arrived yet (used while copying from MySQL). */
     static Map<String, Object> stub(ObjectId oid) {
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("_id", oid);
@@ -75,7 +63,6 @@ final class OrderDocs {
         return ref;
     }
 
-    /** Sets the order's own fields and updates its relational refs. Items and payment are left alone. */
     static void applyOrder(Map<String, Object> doc, Map<String, Object> ref, Map<String, Object> row,
                            Map<String, Object> customer, String couponCode) {
         applyOrderFields(doc, row, customer, couponCode);
@@ -254,10 +241,6 @@ final class OrderDocs {
         return false;
     }
 
-    /**
-     * Converts an existing `orders` document into a clean `orders` document (with ObjectId _id,
-     * full product & customer details, and no numeric id fields) plus matching `order_refs`.
-     */
     static MigrationPair migrateOrder(long orderId, ObjectId oid, Map<String, Object> doc, Map<String, Object> existingRef,
                                       Function<Map<String, Object>, Map<String, Object>> customerLookup,
                                       Function<Long, String> couponCodeLookup,
@@ -374,7 +357,6 @@ final class OrderDocs {
         }
     }
 
-    // ---------- read a document as relational rows ----------
     static Long orderId(Map<String, Object> doc, Map<String, Object> ref) {
         if (ref != null && ref.get("_id") != null) {
             return lng(ref.get("_id"));
@@ -426,7 +408,6 @@ final class OrderDocs {
         return rows;
     }
 
-    /** Null when the order has no payment yet. */
     static Map<String, Object> paymentRow(Map<String, Object> doc, Map<String, Object> ref) {
         Long paymentId = ref != null && ref.get("paymentId") != null ? lng(ref.get("paymentId"))
                 : lng(doc.get("paymentId"));
@@ -443,7 +424,6 @@ final class OrderDocs {
         return row;
     }
 
-    // ---------- value helpers ----------
     static boolean fitsInt(long v) {
         return v >= Integer.MIN_VALUE && v <= Integer.MAX_VALUE;
     }

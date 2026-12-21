@@ -41,15 +41,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/**
- * MongoDB implementation. Every user collection stores ObjectId _id values and
- * ObjectId foreign-key
- * references (alongside human-readable names like categoryName, brandName,
- * supplierName, customerName,
- * productName). Numeric relational ids needed for MySQL <-> MongoDB sync and
- * REST endpoints are mapped
- * internally in `id_refs` and `order_refs`.
- */
 @Component
 public class MongoDataStore implements DataStore {
 
@@ -83,8 +74,6 @@ public class MongoDataStore implements DataStore {
         return OrderDocs.VIRTUAL.contains(def.name());
     }
 
-    // ---------- id_refs mapping (numeric MySQL/API id <-> MongoDB ObjectId)
-    // ----------
     private static String refKey(String entity, long rowId) {
         return entity + ":" + rowId;
     }
@@ -177,7 +166,6 @@ public class MongoDataStore implements DataStore {
         return db.getCollection(collection).find(Filters.eq("_id", OrderDocs.mongoInt(id))).first();
     }
 
-    // ---------- value conversion ----------
     private Object toMongo(Field f, Object v) {
         if (v == null) {
             return null;
@@ -317,10 +305,6 @@ public class MongoDataStore implements DataStore {
         return row;
     }
 
-    /**
-     * Java values (BigDecimal, LocalDateTime, Long) to what MongoDB stores, also
-     * inside nested maps and lists.
-     */
     private static Object encode(Object v) {
         if (v instanceof Long l) {
             return OrderDocs.mongoInt(l);
@@ -375,7 +359,6 @@ public class MongoDataStore implements DataStore {
         return d == null ? null : (Map<String, Object>) decode(d);
     }
 
-    // ---------- ids ----------
     private long nextId(String counter) {
         Document c = counters.findOneAndUpdate(Filters.eq("_id", counter), Updates.inc("seq", 1),
                 new FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER));
@@ -387,7 +370,6 @@ public class MongoDataStore implements DataStore {
                 new UpdateOptions().upsert(true));
     }
 
-    // ---------- schema & migration ----------
     @Override
     public void init(List<EntityDef> defs) {
         for (EntityDef def : defs) {
@@ -423,8 +405,6 @@ public class MongoDataStore implements DataStore {
                     + "  then  db.dropDatabase()  and start the app again.");
         }
 
-        // Migrate all collections in topological Entities.ALL order to ObjectId _id &
-        // ObjectId refs
         for (EntityDef def : defs) {
             if (def.name().equals("orders")) {
                 migrateOrders();
@@ -531,7 +511,6 @@ public class MongoDataStore implements DataStore {
         }
     }
 
-    // ---------- reads ----------
     @Override
     public List<Map<String, Object>> findAll(EntityDef def) {
         if (virtual(def)) {
@@ -622,7 +601,6 @@ public class MongoDataStore implements DataStore {
         return virtual(def) ? virtualAll(def).size() : (int) col(def).countDocuments();
     }
 
-    // ---------- writes ----------
     @Override
     public long insert(EntityDef def, Map<String, Object> values) {
         long id = nextId(def.name());
@@ -679,7 +657,6 @@ public class MongoDataStore implements DataStore {
         return changed;
     }
 
-    // ---------- order documents ----------
     private Map<String, Object> loadOrderRef(long orderId) {
         return asMap(orderRefs.find(Filters.eq("_id", OrderDocs.mongoInt(orderId))).first());
     }
@@ -1060,7 +1037,6 @@ public class MongoDataStore implements DataStore {
     private record OrderBundle(long orderId, Map<String, Object> doc, Map<String, Object> ref) {
     }
 
-    // ---------- change log ----------
     private void record(String entity, long id, boolean deleted) {
         String key = entity + ":" + id;
         changes.replaceOne(Filters.eq("_id", key),
@@ -1090,7 +1066,6 @@ public class MongoDataStore implements DataStore {
         changes.deleteMany(new Document());
     }
 
-    // ---------- synchronization ----------
     @Override
     public void upsertAll(EntityDef def, List<Map<String, Object>> rows) {
         if (rows.isEmpty()) {
@@ -1236,7 +1211,6 @@ public class MongoDataStore implements DataStore {
         }
     }
 
-    // ---------- state ----------
     @Override
     public Optional<DbState> readState() {
         Document d = state.find(Filters.eq("_id", 1)).first();
